@@ -1,6 +1,6 @@
 # Piano di sviluppo: firmware del bridge BLE ↔ USB (XIAO ESP32-S3)
 
-Ultimo aggiornamento: 2026-10-26.
+Ultimo aggiornamento: 2026-12-20.
 File collegati, nella cartella del progetto (`..` rispetto a questo repo): `ESP32-bridge-note.md` (architettura e scheletro del firmware), `saber_manager-note-app-BLE.md` (note sull'app), `piano-app-BLE.md` (piano dell'app).
 
 Questo piano contiene il **contratto BLE condiviso** con l'app (sezione 3): è la fonte unica, il piano dell'app lo richiama e non lo ripete.
@@ -15,15 +15,15 @@ Questo piano contiene il **contratto BLE condiviso** con l'app (sezione 3): è l
 | F3 – Stato e DIS | ✅ conclusa | 2026-10-25 | `975004c` | UUID fissati (3.3) |
 | F4 – Fake saber | ✅ conclusa | 2026-10-25 | `659b842` | emulatore allineato alle risposte reali di F0 |
 | F5 – Bring-up hardware | ✅ conclusa | 2026-11-03 | sì | 500 comandi senza perdite, latenza media 68 ms; corretto un blocco della connessione con Windows (vedi F5) |
-| F6 – Bridge con la NXT | ⏳ in attesa | | | servono XIAO, LiPo, OTG |
+| F6 – Bridge con la NXT | ✅ conclusa | 2026-12-20 | sì | 100 comandi senza errori; latenza di circa 250 ms per comando, dovuta alla spada; restano da fare la prova DTR/RTS e la polarità dei pad batteria (vedi F6) |
 | F7–F10 | ⏳ in attesa | | | |
 
-F1–F4 sono verificate con la build (0 warning) e con le prove sul PC (`tools/test-host.sh`); dalla F5 la variante fake è provata sulla XIAO. La variante reale non è ancora provata con la NXT (F6).
+F1–F4 sono verificate con la build (0 warning) e con le prove sul PC (`tools/test-host.sh`); dalla F5 la variante fake è provata sulla XIAO, dalla F6 la variante reale è provata con la NXT.
 
 ## 1. Punto di partenza
 
 - Spada: **Anima NXT** (STM32, VID 0483 / PID 5740; `V?` risponde `V=NXT_...`).
-- Hardware: **ancora da ordinare** (XIAO ESP32-S3, LiPo con PCM, adattatore OTG, adattatore USB-UART). Le fasi F0–F4 si fanno senza.
+- Hardware: XIAO ESP32-S3, adattatore OTG e adattatore USB-UART (Waveshare FT232) disponibili; come batteria c'è una cella Li-ion con protezione, provvisoria, e la batteria definitiva è da scegliere. Le fasi F0–F4 si facevano senza hardware.
 - `saber_bridge/` esisteva vuota e ESP-IDF non era nel PATH (all'inizio; ora vedi "Stato delle fasi").
 - La caratteristica di stato del bridge è **nella v1**.
 
@@ -205,6 +205,13 @@ Richiede: XIAO, LiPo, adattatore OTG, cavo col rosso tagliato; meglio con l'adat
 - Prove con DTR/RTS asseriti, solo DTR, nessuno (Kconfig): annotare cosa cambia.
 - Log dall'adattatore USB-UART su D6/D7; se manca, LED e caratteristica di stato.
 - Uscita: le risposte via bridge coincidono con la tabella di F0.
+
+**Risultati (2026-12-20).** Variante reale, con la console su UART0 a 115200 (FT232 su D6/D7); XIAO alimentata da una cella Li-ion con protezione (provvisoria); spada collegata con l'OTG e il cavo col rosso tagliato; client: PC Windows 10 con `bridge_test.py`. La spada è un'altra unità rispetto a F0 (`S?` = `2800314e31500520323242`, `B?` = 1), sempre `V=NXT_1.1.0`.
+- Enumerazione: la spada viene aperta come 0483:5740 e lo stato la riporta (bit0 e VID/PID).
+- 100 comandi di sola lettura via bridge, 0 errori, flag "byte persi" a zero. Le risposte coincidono per forma con la sezione 6. `c? f? w?` in una scrittura: 371 byte in 7 notifiche, 809 ms.
+- **Latenza di circa 250 ms per comando**, contro i 68 ms con l'emulatore: media 251 ms, mediana 241 ms, minima 207 ms, massima 330 ms. Lo stesso script direttamente sulla seriale del PC (COM8) dà media 268 ms, mediana 252 ms, `c? f? w?` in 758 ms: il ritardo è nella spada, il bridge non ne aggiunge. Solo il primo `WR?` dopo l'apertura della porta risponde subito (1,1 ms). In F0 il primo byte arrivava in 0–16 ms: la differenza non è chiarita (altra unità o altro stato della spada, altro script). Per l'app: ogni comando costa circa 250 ms, quindi leggere i tre banchi richiede circa 0,8 s e scrivere gli 8 colori di un banco circa 2 s; il timeout di 3 s va bene, ma l'interfaccia deve mostrare l'avanzamento.
+- Scrittura e persistenza: `C0=0,0,255,0` (era `255,0,0,0`) + `SAVE` (primo byte dopo 510 ms); dopo lo spegnimento e la riaccensione della spada `c0?` riporta `0,0,255,0`. Ripristinato `255,0,0,0` + `SAVE`. Non provato senza `SAVE`.
+- Non fatte: la prova con DTR/RTS solo DTR o assenti (con entrambi asseriti tutto funziona; le altre combinazioni richiedono un nuovo flash con la spada staccata) e la polarità dei pad batteria, rimandata alla batteria definitiva.
 
 ### F7 – Robustezza sul campo (`feature/field-robustness`, se servono correzioni)
 - Spada spenta e riaccesa con il telefono connesso; telefono disconnesso a metà risposta; adattatore staccato e ricollegato; un'ora di comandi continui; 4 KB scritti di fila (deve rispondere con un errore, non bloccarsi).
