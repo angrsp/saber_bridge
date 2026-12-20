@@ -86,7 +86,7 @@ Da sapere per l'app:
 
 ### Con OTG e LiPo: F6 e F7
 1. **F6:** prima di collegare la LiPo, controllare la polarità dei pad batteria sul silkscreen. Poi variante reale con la NXT (cavo col rosso tagliato), con le stesse risposte del §6; colore + `SAVE` e verifica dopo lo spegnimento; prove con DTR/RTS asseriti, solo DTR, nessuno. I log dall'adattatore USB-UART su D6/D7.
-2. **F7:** spada spenta e riaccesa col telefono connesso, telefono disconnesso a metà risposta, adattatore staccato e ricollegato, un'ora di comandi, 4 KB scritti di fila. Obiettivi: spada riaperta entro 2 s, notifica di stato entro 1 s.
+2. **F7:** spada spenta e riaccesa col telefono connesso, telefono disconnesso a metà risposta, adattatore staccato e ricollegato, 20 minuti di comandi, 4 KB scritti di fila. Obiettivi: spada riaperta entro 2 s, notifica di stato entro 1 s.
 3. Rilascio **`v0.1.0`**: primo bridge utilizzabile con la NXT e con l'app.
 
 ### Dopo

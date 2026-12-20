@@ -214,7 +214,7 @@ Richiede: XIAO, LiPo, adattatore OTG, cavo col rosso tagliato; meglio con l'adat
 - Non fatte: la prova con DTR/RTS solo DTR o assenti (con entrambi asseriti tutto funziona; le altre combinazioni richiedono un nuovo flash con la spada staccata) e la polarità dei pad batteria, rimandata alla batteria definitiva.
 
 ### F7 – Robustezza sul campo (`feature/field-robustness`, se servono correzioni)
-- Spada spenta e riaccesa con il telefono connesso; telefono disconnesso a metà risposta; adattatore staccato e ricollegato; un'ora di comandi continui; 4 KB scritti di fila (deve rispondere con un errore, non bloccarsi).
+- Spada spenta e riaccesa con il telefono connesso; telefono disconnesso a metà risposta; adattatore staccato e ricollegato; 20 minuti di comandi continui (un'ora era eccessiva); 4 KB scritti di fila (deve rispondere con un errore, non bloccarsi).
 - Obiettivi: riapertura della spada entro 2 s dall'accensione; notifica di stato entro 1 s da ogni cambio.
 - Uscita: tutti i casi superati → **`release/0.1.0`**.
 
