@@ -16,7 +16,8 @@ Questo piano contiene il **contratto BLE condiviso** con l'app (sezione 3): è l
 | F4 – Fake saber | ✅ conclusa | 2026-10-25 | `659b842` | emulatore allineato alle risposte reali di F0 |
 | F5 – Bring-up hardware | ✅ conclusa | 2026-11-03 | sì | 500 comandi senza perdite, latenza media 68 ms; corretto un blocco della connessione con Windows (vedi F5) |
 | F6 – Bridge con la NXT | ✅ conclusa | 2026-12-20 | sì | 100 comandi senza errori; latenza di circa 250 ms per comando, dovuta alla spada; restano da fare la prova DTR/RTS e la polarità dei pad batteria (vedi F6) |
-| F7–F10 | ⏳ in attesa | | | |
+| F7 – Robustezza sul campo | 🔄 in corso | | | fatte: 20 minuti di comandi e 4 KB di fila; restano disconnessione a metà risposta, spada spenta e riaccesa, OTG staccato (vedi F7) |
+| F8–F10 | ⏳ in attesa | | | |
 
 F1–F4 sono verificate con la build (0 warning) e con le prove sul PC (`tools/test-host.sh`); dalla F5 la variante fake è provata sulla XIAO, dalla F6 la variante reale è provata con la NXT.
 
@@ -113,6 +114,8 @@ Ciclo di rilascio: `git flow release start 0.1.0` → aggiornare `PROJECT_VER`, 
 |---|---|
 | `0x80` | spada non collegata: i byte non vengono inoltrati |
 | `0x81` | buffer verso la spada pieno: riprovare più tardi |
+
+**Limite della spada (misurato in F7, 2026-12-20).** L'ingresso della NXT è piccolo e non segnala l'overflow: oltre circa 100 byte scritti di fila, alcuni comandi vanno persi in silenzio, senza errore ATT, perché il bridge li ha già consegnati alla spada via USB. L'errore `0x81` protegge solo il buffer del bridge (2048 byte). Misure con `V?\n` ripetuto in una sola scrittura: 96 byte (32 comandi) tutti risposti, 144 byte 46 risposte su 48, 240 byte 15 su 80; con 4098 byte in scritture di 244 byte, 23 risposte su 1366. Regola per l'app: **un comando alla volta**, la scrittura successiva solo dopo la risposta; se si uniscono più comandi in una scrittura, al massimo **64 byte**. Ogni comando costa circa 250 ms (F6).
 
 ### 3.3 Servizio di stato del bridge
 UUID confermati a fine F3 (2026-10-25), ora fissi:
@@ -214,9 +217,15 @@ Richiede: XIAO, LiPo, adattatore OTG, cavo col rosso tagliato; meglio con l'adat
 - Non fatte: la prova con DTR/RTS solo DTR o assenti (con entrambi asseriti tutto funziona; le altre combinazioni richiedono un nuovo flash con la spada staccata) e la polarità dei pad batteria, rimandata alla batteria definitiva.
 
 ### F7 – Robustezza sul campo (`feature/field-robustness`, se servono correzioni)
-- Spada spenta e riaccesa con il telefono connesso; telefono disconnesso a metà risposta; adattatore staccato e ricollegato; 20 minuti di comandi continui (un'ora era eccessiva); 4 KB scritti di fila (deve rispondere con un errore, non bloccarsi).
+- Spada spenta e riaccesa con il telefono connesso; telefono disconnesso a metà risposta; adattatore staccato e ricollegato; 20 minuti di comandi continui (un'ora era eccessiva); 4 KB scritti di fila (il bridge non deve bloccarsi e deve riprendersi; l'errore `0x81` vale solo per il suo buffer, vedi 3.2).
 - Obiettivi: riapertura della spada entro 2 s dall'accensione; notifica di stato entro 1 s da ogni cambio.
 - Uscita: tutti i casi superati → **`release/0.1.0`**.
+- Strumenti: `tools/bridge_test.py --count 4800` (comandi continui) e `tools/field_test.py` (`burst`, `cut`, `watch`).
+
+**Risultati parziali (2026-12-20)**, variante reale con la NXT, client PC Windows 10.
+- **20 minuti di comandi continui:** 4800 comandi, 0 errori, nessun byte perso; latenza media 261 ms, mediana 269 ms, massima 446 ms, senza deriva rispetto ai 100 comandi di F6. Una sola notifica di stato in tutta la prova (quella iniziale): spada sempre collegata, nessun riavvio del bridge.
+- **4 KB di fila:** il bridge accetta tutti i 4098 byte (scritture di 244 byte, la più lenta 150 ms), non si blocca e subito dopo `WR?` risponde. Ma la spada risponde solo a 23 comandi su 1366: scarta il resto senza che il bridge né il BLE lo segnalino, e `0x81` non scatta mai, perché la spada assorbe tutto via USB. È un limite della NXT, non del bridge, e va gestito dall'app: vedi 3.2 (un comando alla volta, al massimo 64 byte per scrittura). La spada resta funzionante.
+- Da fare: `field_test.py cut` (disconnessione a metà risposta), `field_test.py watch` con spada spenta e riaccesa e con OTG staccato e ricollegato, obiettivi di 1 s e 2 s.
 
 ### F8 – Consumi e power management (`feature/power-management`)
 - Misura della corrente dalla LiPo: in advertising, connesso, connesso con host USB attivo.
