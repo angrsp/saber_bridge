@@ -122,7 +122,7 @@ static void usb_lib_task(void *arg)
 static void run_session(cdc_acm_dev_hdl_t dev, uint32_t id)
 {
     const cdc_acm_line_coding_t coding = {
-        .dwDTERate = 1152000, .bCharFormat = 0, .bParityType = 0, .bDataBits = 8,
+        .dwDTERate = 115200, .bCharFormat = 0, .bParityType = 0, .bDataBits = 8,
     };
     uint8_t buf[TX_CHUNK];
 
