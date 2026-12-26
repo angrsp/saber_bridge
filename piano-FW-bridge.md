@@ -1,6 +1,6 @@
 # Piano di sviluppo: firmware del bridge BLE ↔ USB (XIAO ESP32-S3)
 
-Ultimo aggiornamento: 2026-12-20.
+Ultimo aggiornamento: 2026-12-26.
 File collegati, nella cartella del progetto (`..` rispetto a questo repo): `ESP32-bridge-note.md` (architettura e scheletro del firmware), `saber_manager-note-app-BLE.md` (note sull'app), `piano-app-BLE.md` (piano dell'app).
 
 Questo piano contiene il **contratto BLE condiviso** con l'app (sezione 3): è la fonte unica, il piano dell'app lo richiama e non lo ripete.
@@ -16,7 +16,7 @@ Questo piano contiene il **contratto BLE condiviso** con l'app (sezione 3): è l
 | F4 – Fake saber | ✅ conclusa | 2026-10-25 | `659b842` | emulatore allineato alle risposte reali di F0 |
 | F5 – Bring-up hardware | ✅ conclusa | 2026-11-03 | sì | 500 comandi senza perdite, latenza media 68 ms; corretto un blocco della connessione con Windows (vedi F5) |
 | F6 – Bridge con la NXT | ✅ conclusa | 2026-12-20 | sì | 100 comandi senza errori; latenza di circa 250 ms per comando, dovuta alla spada; restano da fare la prova DTR/RTS e la polarità dei pad batteria (vedi F6) |
-| F7 – Robustezza sul campo | 🔄 in corso | | | fatte: 20 minuti di comandi e 4 KB di fila; restano disconnessione a metà risposta, spada spenta e riaccesa, OTG staccato (vedi F7) |
+| F7 – Robustezza sul campo | ✅ conclusa | 2026-12-26 | sì | 20 minuti di comandi, 4 KB di fila, disconnessione a metà risposta, spada spenta e OTG staccato; la NXT scarta in silenzio oltre circa 100 byte di fila (3.2). Pronta la `release/0.1.0` |
 | F8–F10 | ⏳ in attesa | | | |
 
 F1–F4 sono verificate con la build (0 warning) e con le prove sul PC (`tools/test-host.sh`); dalla F5 la variante fake è provata sulla XIAO, dalla F6 la variante reale è provata con la NXT.
@@ -222,10 +222,13 @@ Richiede: XIAO, LiPo, adattatore OTG, cavo col rosso tagliato; meglio con l'adat
 - Uscita: tutti i casi superati → **`release/0.1.0`**.
 - Strumenti: `tools/bridge_test.py --count 4800` (comandi continui) e `tools/field_test.py` (`burst`, `cut`, `watch`).
 
-**Risultati parziali (2026-12-20)**, variante reale con la NXT, client PC Windows 10.
+**Risultati (2026-12-20 – 2026-12-26)**, variante reale con la NXT, client PC Windows 10, XIAO alimentata da una cella Li-ion con protezione, log dall'FT232.
 - **20 minuti di comandi continui:** 4800 comandi, 0 errori, nessun byte perso; latenza media 261 ms, mediana 269 ms, massima 446 ms, senza deriva rispetto ai 100 comandi di F6. Una sola notifica di stato in tutta la prova (quella iniziale): spada sempre collegata, nessun riavvio del bridge.
 - **4 KB di fila:** il bridge accetta tutti i 4098 byte (scritture di 244 byte, la più lenta 150 ms), non si blocca e subito dopo `WR?` risponde. Ma la spada risponde solo a 23 comandi su 1366: scarta il resto senza che il bridge né il BLE lo segnalino, e `0x81` non scatta mai, perché la spada assorbe tutto via USB. È un limite della NXT, non del bridge, e va gestito dall'app: vedi 3.2 (un comando alla volta, al massimo 64 byte per scrittura). La spada resta funzionante.
-- Da fare: `field_test.py cut` (disconnessione a metà risposta), `field_test.py watch` con spada spenta e riaccesa e con OTG staccato e ricollegato, obiettivi di 1 s e 2 s.
+- **Disconnessione a metà risposta** (`field_test.py cut`, 10 cicli): il client viene scollegato dopo 64 byte di una risposta da 371, si riconnette (circa 2 s) e la prima risposta a `WR?` è sempre quella giusta; 10 cicli su 10 puliti, nessuna riga vecchia. La prova non copre il caso di dati ancora in arrivo dalla spada all'istante della riconnessione (la spada finisce di rispondere in circa 750 ms): l'app scarta comunque le righe che non corrispondono al comando atteso (piano dell'app, A3).
+- **Spada spenta e riaccesa, OTG staccato e ricollegato** (`field_test.py watch`, 5 distacchi e 5 ritorni): ogni volta lo stato passa a «spada assente» e poi torna a 0483:5740, e la spada viene riaperta al primo tentativo. Riapertura: «nuovo dispositivo» e «spada collegata» hanno lo stesso timestamp (meno di 1 ms; obiettivo 2 s; il tempo di accensione della spada fino alla comparsa sul bus non è misurato). Notifica di stato: sotto i 180 ms dal cambio (la misura iniziale risentiva di un ritardo di lettura della UART, corretto in `field_test.py`; obiettivo 1 s).
+- **Righe di errore nel log: 19, tutte al distacco** (`errore CDC: 1`, `EP command error`, `Enqueue URB error`, `INTR IN poll submit failed`): è lo stack USB di ESP-IDF che segnala trasferimenti in volo su un dispositivo sparito; nessuna fuori dai distacchi. Al distacco la notifica «spada assente» parte due volte (`bridge_state_changed()` dall'evento di disconnessione e di nuovo a fine sessione): innocua, l'app ignora le notifiche uguali.
+- Non verificato: il telefono Android in queste prove (solo il PC); i casi sul telefono sono quelli di A6.
 
 ### F8 – Consumi e power management (`feature/power-management`)
 - Misura della corrente dalla LiPo: in advertising, connesso, connesso con host USB attivo.
