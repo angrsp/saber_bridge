@@ -18,6 +18,22 @@ The development plan and the BLE contract shared with the app are in
 [`piano-FW-bridge.md`](piano-FW-bridge.md); the progress summary is in
 [`riepilogo-sviluppi.md`](riepilogo-sviluppi.md) (both in Italian).
 
+## Status: v0.1.0
+
+First usable bridge: the real variant is tested with an Anima NXT (colours read and written, `SAVE` persistent
+across a power cycle), 4800 commands in a row (20 minutes) without errors, saber power-cycled and OTG adapter
+unplugged with the client connected, client disconnected in the middle of a response. Not done yet: power
+management (F8), BLE pairing and bonding (F9), wiring documentation (F10), and the DTR/RTS variants (both are
+asserted, as pyserial does).
+
+Things to know about the saber, measured on the NXT (details in the plan, section 3.2):
+
+- A command takes about 250 ms to be answered, with the bridge or with a cable straight to a PC; the bridge adds
+  no measurable delay.
+- The saber's input is small and drops commands silently beyond about 100 bytes sent back to back. Send one command at a time
+  and wait for its answer; if several are joined in one write, keep it under 64 bytes. The ATT error `0x81` only
+  protects the bridge's own buffer.
+
 ## Building
 
 Toolchain: ESP-IDF 5.5.6. Without installing it, using Docker:
@@ -92,3 +108,15 @@ reports no lost bytes and writes a `bridge-test-*.md` report. It does not change
 
 With `--serial COM5` it runs the same tests on the saber connected directly to the PC, without the bridge:
 useful to compare latencies (and, with the emulator on a pty, for the PC-side tests in `tools/test-host.sh`).
+
+## F7: field robustness tests
+
+`tools/field_test.py` (needs `bleak`; `pyserial` for `watch`):
+
+```
+python tools/field_test.py burst                      # 4 KB written back to back: the bridge must not block
+python tools/field_test.py cut --cycles 10            # client disconnected mid-response, no stale data after reconnecting
+python tools/field_test.py watch --log COMx --minutes 5   # saber power-cycled / OTG unplugged: status and reopen delays
+```
+
+For 20 minutes of continuous commands: `python tools/bridge_test.py --count 4800`.
