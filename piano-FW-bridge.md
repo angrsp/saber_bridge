@@ -19,6 +19,8 @@ Questo piano contiene il **contratto BLE condiviso** con l'app (sezione 3): è l
 | F7 – Robustezza sul campo | ✅ conclusa | 2026-12-26 | sì | 20 minuti di comandi, 4 KB di fila, disconnessione a metà risposta, spada spenta e OTG staccato; la NXT scarta in silenzio oltre circa 100 byte di fila (3.2). Pronta la `release/0.1.0` |
 | F8–F10 | ⏳ in attesa | | | |
 
+**Rilascio:** `v0.1.0` il 2026-12-26 (dopo F7). Prossime fasi: F8 (consumi), F9 (pairing), F10 (`v1.0.0`).
+
 F1–F4 sono verificate con la build (0 warning) e con le prove sul PC (`tools/test-host.sh`); dalla F5 la variante fake è provata sulla XIAO, dalla F6 la variante reale è provata con la NXT.
 
 ## 1. Punto di partenza
@@ -91,7 +93,7 @@ Remoto: da creare (per esempio `angrsp/saber_bridge` su GitHub) e collegare prim
 
 | Versione | Quando | Contenuto |
 |---|---|---|
-| `v0.1.0` | dopo F7 | primo bridge utilizzabile con la NXT e con l'app |
+| `v0.1.0` | dopo F7 | primo bridge utilizzabile con la NXT e con l'app. **Rilasciata il 2026-12-26** (tag locale su `main`; prova sul binario della release: 200 comandi senza errori, DIS `0.1.0`) |
 | `v0.2.0` | dopo F8 | power management |
 | `v1.0.0` | dopo F9 e F10 | pairing con bonding, documentazione completa |
 
