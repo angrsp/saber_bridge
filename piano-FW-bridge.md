@@ -93,7 +93,7 @@ Remoto: da creare (per esempio `angrsp/saber_bridge` su GitHub) e collegare prim
 
 | Versione | Quando | Contenuto |
 |---|---|---|
-| `v0.1.0` | dopo F7 | primo bridge utilizzabile con la NXT e con l'app. **Rilasciata il 2026-12-26** (tag locale su `main`; prova sul binario della release: 200 comandi senza errori, DIS `0.1.0`) |
+| `v0.1.0` | dopo F7 | primo bridge utilizzabile con la NXT e con l'app. **Rilasciata il 2026-12-26** (tag `v0.1.0` su `main`, pubblicato su GitHub; prova sul binario della release: 200 comandi senza errori, DIS `0.1.0`) |
 | `v0.2.0` | dopo F8 | power management |
 | `v1.0.0` | dopo F9 e F10 | pairing con bonding, documentazione completa |
 
