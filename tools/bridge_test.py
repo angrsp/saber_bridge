@@ -215,7 +215,7 @@ class SerialLink:
         except ImportError:
             sys.exit("Serve pyserial: pip install pyserial")
         # come pyserial in py2saber: DTR e RTS asseriti all'apertura
-        self.ser = serial.Serial(self.args.serial, 1152000, timeout=0.05)
+        self.ser = serial.Serial(self.args.serial, 115200, timeout=0.05)
         self.info = {"Seriale": f"{self.args.serial} (senza bridge, notifiche da {self.args.chunk} byte)"}
         loop = asyncio.get_running_loop()
 
