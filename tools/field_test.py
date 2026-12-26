@@ -123,7 +123,10 @@ class UartLog:
     def run(self, loop, sink):
         buf = b""
         while not self.stop.is_set():
-            buf += self.ser.read(256)
+            # read(1) torna appena arriva un byte; poi si prende il resto: niente attese da 0,2 s sulla riga
+            first = self.ser.read(1)
+            if first:
+                buf += first + self.ser.read(self.ser.in_waiting)
             while b"\n" in buf:
                 line, buf = buf.split(b"\n", 1)
                 text = ANSI.sub("", line.decode("latin-1")).strip()
@@ -190,6 +193,8 @@ async def watch(args):
                 print("  riapertura: nuovo dispositivo senza 'spada collegata' successivo")
         errs = [x for _, k, x in events if k == "log:err"]
         print(f"  righe di errore nel log: {len(errs)}")
+        for x in errs[:30]:
+            print(f"    {x}")
         await link.close()
 
 
